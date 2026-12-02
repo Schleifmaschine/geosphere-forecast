@@ -15,7 +15,10 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     LocationSelector,
     NumberSelector,
     NumberSelectorConfig,
@@ -39,6 +42,7 @@ from .const import (
     CONF_NOWCAST,
     CONF_SNOW,
     CONF_STATION,
+    CONF_TEMPERATURE_ENTITY,
     CONF_WARNINGS,
     DEFAULT_EXTENDED_DAYS,
     DOMAIN,
@@ -132,6 +136,16 @@ class GeoSphereOptionsFlow(OptionsFlow):
             {
                 vol.Required(CONF_STATION, default=opts.get(CONF_STATION, STATION_AUTO)): SelectSelector(
                     SelectSelectorConfig(options=station_options, mode=SelectSelectorMode.DROPDOWN)
+                ),
+                # Optional: eigener Sensor für die aktuelle Temperatur der Wetterkarte.
+                # Leeren entfernt ihn wieder (Key fehlt dann in user_input).
+                vol.Optional(
+                    CONF_TEMPERATURE_ENTITY,
+                    description={"suggested_value": opts.get(CONF_TEMPERATURE_ENTITY)},
+                ): EntitySelector(
+                    EntitySelectorConfig(
+                        domain="sensor", device_class=SensorDeviceClass.TEMPERATURE
+                    )
                 ),
                 vol.Required(CONF_NOWCAST, default=opts.get(CONF_NOWCAST, True)): bool,
                 vol.Required(CONF_EXTENDED, default=opts.get(CONF_EXTENDED, False)): bool,

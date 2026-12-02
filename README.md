@@ -34,6 +34,10 @@ Die Wetter-Entity bietet stündliche, tägliche und Tag/Nacht-Vorhersage (06–1
 von 10 km *jetzt* Regen, Schnee oder Nebel (bzw. Trockenheit trotz Regensymbol), gilt die Beobachtung
 (Attribut `condition_source`). Ab 10,8 m/s Mittelwind wird `windy` / `windy-variant` angezeigt.
 
+**Eigener Temperatursensor:** In den Optionen lässt sich ein beliebiger Temperatursensor wählen, der die aktuelle
+Temperatur der Wetter-Entität (und damit der Wetterkarte) ersetzt. Er wird bei jeder Änderung sofort übernommen,
+°F wird umgerechnet. Ist der Sensor nicht verfügbar, gilt wieder der GeoSphere-Wert (Attribut `temperature_source`).
+
 **Zusatzfelder in der Vorhersage** (über `weather.get_forecasts`): `global_radiation`, `snow_limit`, `cape`,
 `sunshine_minutes` / `sunshine_hours`, `native_dew_point`, `uv_index`, `temp_p10`/`temp_p90`, `precip_p10`/`precip_p90`,
 `rain`, `snow`, `source` (geosphere / open-meteo).

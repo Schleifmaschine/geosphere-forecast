@@ -30,10 +30,14 @@
           "ensemble": "Ensemble (precipitation probability, range)",
           "inca": "INCA analysis (observed precipitation, temperature, radiation)",
           "station": "Weather station (TAWES)",
+          "temperature_entity": "Own temperature sensor for the weather card (optional)",
           "climate": "Climate & drought (evapotranspiration, SPEI, temperature anomaly)",
           "snow": "Snow cover (depth, load)",
           "extended": "Extend daily forecast (Open-Meteo, incl. UV index)",
           "extended_days": "Days in the daily forecast"
+        },
+        "data_description": {
+          "temperature_entity": "Replaces the current temperature of the weather entity. If the sensor is unavailable, the GeoSphere value is used."
         }
       }
     }

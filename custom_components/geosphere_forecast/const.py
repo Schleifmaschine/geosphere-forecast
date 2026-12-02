@@ -84,6 +84,7 @@ NOWCAST_BBOX = (45.503, 8.098, 49.478, 17.742)
 CONF_NOWCAST = "nowcast"
 CONF_AIR_QUALITY = "air_quality"
 CONF_WARNINGS = "warnings"
+CONF_TEMPERATURE_ENTITY = "temperature_entity"
 CONF_DUST = "dust"
 CONF_ENSEMBLE = "ensemble"
 CONF_INCA = "inca"

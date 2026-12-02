@@ -30,10 +30,14 @@
           "ensemble": "Ensemble (Regenwahrscheinlichkeit, Bandbreite)",
           "inca": "INCA-Analyse (gemessener Niederschlag, Temperatur, Strahlung)",
           "station": "Messstation (TAWES)",
+          "temperature_entity": "Eigener Temperatursensor für die Wetterkarte (optional)",
           "climate": "Klima & Trockenheit (Verdunstung, SPEI, Temperaturabweichung)",
           "snow": "Schneedecke (Schneehöhe, Schneelast)",
           "extended": "Tagesvorhersage verlängern (Open-Meteo, inkl. UV-Index)",
           "extended_days": "Tage in der Tagesvorhersage"
+        },
+        "data_description": {
+          "temperature_entity": "Ersetzt die aktuelle Temperatur der Wetter-Entität. Ist der Sensor nicht verfügbar, wird der GeoSphere-Wert verwendet."
         }
       }
     }
