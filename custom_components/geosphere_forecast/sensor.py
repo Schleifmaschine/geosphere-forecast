@@ -105,6 +105,28 @@ def _daily_range(day: int, lo: str, hi: str) -> Callable[[Data], dict[str, Any]]
     return fn
 
 
+def _snow_24h_attrs(d: Data) -> dict[str, Any]:
+    hours = d.hourly[:24]
+    return {
+        "water_equivalent": _sum(h["snow"] for h in hours),
+        "p10": _sum(h.get("snow_p10") for h in hours),
+        "p90": _sum(h.get("snow_p90") for h in hours),
+    }
+
+
+def _snow_day_attrs(day: int) -> Callable[[Data], dict[str, Any]]:
+    def fn(d: Data) -> dict[str, Any]:
+        if len(d.daily) <= day:
+            return {}
+        x = d.daily[day]
+        attrs = {"water_equivalent": x.get("snow"), "source": x.get("source", "geosphere")}
+        if x.get("snow_p10") is not None:
+            attrs |= {"p10": x["snow_p10"], "p90": x.get("snow_p90")}
+        return attrs
+
+    return fn
+
+
 def _inca_latest(param: str) -> Callable[[Data], Any]:
     def fn(d: Data) -> Any:
         if d.inca is None or not d.inca.timestamps:
@@ -411,6 +433,11 @@ WIND = {
     "state_class": SensorStateClass.MEASUREMENT,
 }
 DUST_UNIT = "mg/m²"
+SNOW_CM = {
+    "device_class": SensorDeviceClass.PRECIPITATION,
+    "native_unit_of_measurement": UnitOfPrecipitationDepth.CENTIMETERS,
+    "icon": "mdi:snowflake",
+}
 SUN = {
     "device_class": SensorDeviceClass.DURATION,
     "native_unit_of_measurement": UnitOfTime.HOURS,
@@ -515,6 +542,31 @@ SENSORS: tuple[GeoSphereSensorDescription, ...] = (
     GeoSphereSensorDescription(
         key="snowfall_24h", translation_key="snowfall_24h", **PRECIP, icon="mdi:weather-snowy",
         value_fn=_hourly_sum("snow", 24),
+    ),
+    GeoSphereSensorDescription(
+        key="snowfall_24h_cm", translation_key="snowfall_24h_cm", **SNOW_CM,
+        value_fn=_hourly_sum("snow_cm", 24), forecast_fn=_hourly("snow_cm"),
+        attr_fn=_snow_24h_attrs,
+    ),
+    GeoSphereSensorDescription(
+        key="snowfall_today", translation_key="snowfall_today", **SNOW_CM,
+        value_fn=_rest_of_today("snow_cm"),
+        attr_fn=lambda d: {"water_equivalent": _rest_of_today("snow")(d)},
+    ),
+    GeoSphereSensorDescription(
+        key="snowfall_tomorrow", translation_key="snowfall_tomorrow", **SNOW_CM,
+        value_fn=_daily(1, "snow_cm"), attr_fn=_snow_day_attrs(1),
+    ),
+    GeoSphereSensorDescription(
+        key="snow_probability_today", translation_key="snow_probability_today",
+        native_unit_of_measurement=PERCENTAGE, icon="mdi:weather-snowy",
+        value_fn=_rest_of_today_max("snow_probability"),
+        forecast_fn=_hourly("snow_probability"), enabled_fn=_ens,
+    ),
+    GeoSphereSensorDescription(
+        key="snow_probability_tomorrow", translation_key="snow_probability_tomorrow",
+        native_unit_of_measurement=PERCENTAGE, icon="mdi:weather-snowy",
+        value_fn=_daily(1, "snow_probability"), enabled_fn=_ens,
     ),
     GeoSphereSensorDescription(
         key="precipitation_tomorrow", translation_key="precipitation_tomorrow", **PRECIP,

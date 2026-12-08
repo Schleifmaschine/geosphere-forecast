@@ -241,6 +241,21 @@
       },
       "uv_index_tomorrow": {
         "name": "UV-Index morgen (Maximum)"
+      },
+      "snowfall_24h_cm": {
+        "name": "Neuschnee 24 h"
+      },
+      "snowfall_today": {
+        "name": "Neuschnee heute"
+      },
+      "snowfall_tomorrow": {
+        "name": "Neuschnee morgen"
+      },
+      "snow_probability_today": {
+        "name": "Schneewahrscheinlichkeit heute"
+      },
+      "snow_probability_tomorrow": {
+        "name": "Schneewahrscheinlichkeit morgen"
       }
     },
     "binary_sensor": {
@@ -279,6 +294,9 @@
       },
       "warning_cold": {
         "name": "Warnung Kälte"
+      },
+      "snow_expected": {
+        "name": "Schnee erwartet"
       }
     }
   }

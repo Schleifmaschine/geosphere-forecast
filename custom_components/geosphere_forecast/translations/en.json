@@ -241,6 +241,21 @@
       },
       "uv_index_tomorrow": {
         "name": "UV index tomorrow (max)"
+      },
+      "snowfall_24h_cm": {
+        "name": "New snow 24 h"
+      },
+      "snowfall_today": {
+        "name": "New snow today"
+      },
+      "snowfall_tomorrow": {
+        "name": "New snow tomorrow"
+      },
+      "snow_probability_today": {
+        "name": "Snow probability today"
+      },
+      "snow_probability_tomorrow": {
+        "name": "Snow probability tomorrow"
       }
     },
     "binary_sensor": {
@@ -279,6 +294,9 @@
       },
       "warning_cold": {
         "name": "Cold warning"
+      },
+      "snow_expected": {
+        "name": "Snow expected"
       }
     }
   }

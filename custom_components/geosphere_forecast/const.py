@@ -17,6 +17,7 @@ OPEN_METEO_DAILY = [
     "apparent_temperature_max", "precipitation_sum", "precipitation_probability_max",
     "wind_speed_10m_max", "wind_gusts_10m_max", "wind_direction_10m_dominant",
     "sunshine_duration", "cloud_cover_mean", "relative_humidity_2m_mean",
+    "snowfall_sum",
 ]
 WARNINGS_URL = "https://warnungen.zamg.at/wsapp/api/getWarningsForCoords"
 
@@ -39,7 +40,10 @@ NWP_PARAMS = [
 ]
 NOWCAST_PARAMS = ["t2m", "td", "rh2m", "ff", "fx", "dd", "rr", "pt"]
 CHEM_PARAMS = ["no2surf", "o3surf", "pm10surf", "pm25surf"]
-ENSEMBLE_PARAMS = ["2t_p10", "2t_p90", "tp_p10", "tp_p50", "tp_p90", "10fg_p90"]
+ENSEMBLE_PARAMS = [
+    "2t_p10", "2t_p90", "tp_p10", "tp_p50", "tp_p90", "10fg_p90",
+    "sf_p10", "sf_p50", "sf_p90",
+]
 INCA_PARAMS = ["RR", "T2M", "GL"]
 INCA_HOURS = 24
 TAWES_PARAMS = ["TL", "TP", "RF", "FFAM", "FFX", "DD", "PRED", "RR", "GLOW", "SCHNEE", "TB1"]
@@ -60,6 +64,12 @@ THUNDER_CAPE = 1000  # J/kg
 THUNDER_CAPE_PRECIP = 0.5  # mm/h zusammen mit hoher CAPE
 IRRIGATION_BALANCE = -10.0  # mm Wasserbilanz über 7 Tage
 IRRIGATION_MAX_RAIN_24H = 2.0  # mm erwarteter Regen, ab dem nicht bewässert wird
+SNOW_EXPECTED_CM = 2.0  # cm Neuschnee in SNOW_EXPECTED_HOURS -> "Schnee erwartet"
+SNOW_EXPECTED_HOURS = 24
+# Schnee: ab dieser Menge (mm Wasseräquivalent je Stunde) zählt eine Stunde als "Schneefall"
+SNOW_THRESHOLD = 0.1
+# Open-Meteo rechnet 1 mm Niederschlag = 0,7 cm Schnee
+OPEN_METEO_SNOW_CM_PER_MM = 0.7
 
 # Wind: ab Beaufort 6 (10,8 m/s Mittelwind) "windy" statt sonnig/bewölkt
 WIND_STRONG = 10.8

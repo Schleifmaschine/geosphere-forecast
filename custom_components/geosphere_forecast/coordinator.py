@@ -56,11 +56,13 @@ from .const import (
     OBS_RAIN_RATE,
     OBS_SLEET_TEMP,
     OBS_SNOW_TEMP,
+    OPEN_METEO_SNOW_CM_PER_MM,
     OBS_STATION_MAX_KM,
     PRECIP_CONDITIONS,
     PRECIP_THRESHOLD,
     SNOW_PARAMS,
     SNOW_RESOURCE,
+    SNOW_THRESHOLD,
     SPARTACUS_PARAMS,
     SPARTACUS_RESOURCE,
     STATION_AUTO,
@@ -116,17 +118,42 @@ def nearest_stations(
     return ranked[:count]
 
 
+def snow_ratio(temp: float | None) -> float:
+    """cm Neuschnee je mm Wasseräquivalent, abhängig von der Temperatur.
+
+    Nasser Schnee um 0 °C ist dicht, Pulverschnee bei Kälte locker. Grobe
+    Faustregel (Verhältnis 7:1 bis 17:1), keine Schneedecken-Simulation.
+    """
+    if temp is None:
+        return 1.0
+    if temp > 0:
+        return 0.7
+    if temp > -5:
+        return 1.0
+    if temp > -10:
+        return 1.3
+    return 1.7
+
+
+def snow_cm(water_mm: float | None, temp: float | None) -> float | None:
+    """Neuschnee in cm aus mm Wasseräquivalent."""
+    if water_mm is None:
+        return None
+    return round(max(water_mm, 0) * snow_ratio(temp), 2)
+
+
 def precip_probability(
-    q10: float | None, q50: float | None, q90: float | None
+    q10: float | None, q50: float | None, q90: float | None,
+    threshold: float = PRECIP_THRESHOLD,
 ) -> int | None:
-    """Wahrscheinlichkeit (%) für Niederschlag >= PRECIP_THRESHOLD.
+    """Wahrscheinlichkeit (%) für Niederschlag >= threshold.
 
     Das Ensemble liefert nur die Perzentile 10/50/90 – dazwischen wird linear
     interpoliert. Das ist eine Schätzung, keine echte Member-Auszählung.
     """
     if q10 is None or q50 is None or q90 is None:
         return None
-    thr = PRECIP_THRESHOLD
+    thr = threshold
     if q10 >= thr:
         return 90
     if q50 >= thr:
@@ -454,6 +481,8 @@ def build_hourly(
         is_day = radiation is not None and radiation > 0
         msl = g("msl", i)
         nxt = nwp.timestamps[i + 1]
+        t0, t1 = g("2t", i), g("2t", i + 1)
+        t_mid = (t0 + t1) / 2 if t0 is not None and t1 is not None else t0
         result.append(
             {
                 "datetime": start.isoformat(),
@@ -472,6 +501,7 @@ def build_hourly(
                 # Zusatzwerte (nicht Teil des HA-Standards, aber im Attribut nutzbar)
                 "rain": g("rain", i + 1),
                 "snow": g("sf", i + 1),
+                "snow_cm": snow_cm(g("sf", i + 1), t_mid),
                 "sunshine_minutes": _div(g("sund", i + 1), 60),
                 "global_radiation": radiation,
                 "snow_limit": g("snowlmt", i),
@@ -486,6 +516,11 @@ def build_hourly(
                 "precip_p10": e("tp_p10", nxt),
                 "precip_p90": e("tp_p90", nxt),
                 "gust_p90": e("10fg_p90", nxt),
+                "snow_probability": precip_probability(
+                    e("sf_p10", nxt), e("sf_p50", nxt), e("sf_p90", nxt), SNOW_THRESHOLD
+                ),
+                "snow_p10": snow_cm(e("sf_p10", nxt), t_mid),
+                "snow_p90": snow_cm(e("sf_p90", nxt), t_mid),
             }
         )
     return result
@@ -530,6 +565,10 @@ def build_daily(hourly: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 ),
                 "sunshine_hours": _div(_sum(h["sunshine_minutes"] for h in hours), 60),
                 "snow": _sum(h["snow"] for h in hours),
+                "snow_cm": _sum(h["snow_cm"] for h in hours),
+                "snow_probability": _max(h.get("snow_probability") for h in hours),
+                "snow_p10": _sum(h.get("snow_p10") for h in hours),
+                "snow_p90": _sum(h.get("snow_p90") for h in hours),
                 "hours_covered": len(hours),
                 "precipitation_probability": max(
                     (h["precipitation_probability"] for h in hours if h["precipitation_probability"] is not None),
@@ -586,6 +625,9 @@ def build_twice_daily(hourly: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "native_wind_speed": strongest["native_wind_speed"] if strongest else None,
                 "wind_bearing": strongest["wind_bearing"] if strongest else None,
                 "native_wind_gust_speed": _max(h["native_wind_gust_speed"] for h in hours),
+                "snow": _sum(h["snow"] for h in hours),
+                "snow_cm": _sum(h["snow_cm"] for h in hours),
+                "snow_probability": _max(h.get("snow_probability") for h in hours),
             }
         )
     return result
@@ -791,6 +833,7 @@ def open_meteo_days(om: dict[str, Any]) -> list[dict[str, Any]]:
         day = date.fromisoformat(day_str)
         code = v("weather_code")
         sunshine = v("sunshine_duration")
+        snowfall = v("snowfall_sum")
         result.append(
             {
                 "date": day,
@@ -812,6 +855,10 @@ def open_meteo_days(om: dict[str, Any]) -> list[dict[str, Any]]:
                 "humidity": v("relative_humidity_2m_mean"),
                 "sunshine_hours": round(sunshine / 3600, 1) if sunshine is not None else None,
                 "uv_index": om["uv_daily"].get(day_str),
+                "snow_cm": round(snowfall, 1) if snowfall is not None else None,
+                "snow": (
+                    round(snowfall / OPEN_METEO_SNOW_CM_PER_MM, 1) if snowfall is not None else None
+                ),
             }
         )
     return result

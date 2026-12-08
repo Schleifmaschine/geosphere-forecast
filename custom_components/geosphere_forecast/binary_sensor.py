@@ -22,6 +22,8 @@ from .const import (
     IRRIGATION_BALANCE,
     IRRIGATION_MAX_RAIN_24H,
     PRECIP_THRESHOLD,
+    SNOW_EXPECTED_CM,
+    SNOW_EXPECTED_HOURS,
     THUNDER_CAPE,
     THUNDER_CAPE_PRECIP,
     THUNDER_HOURS,
@@ -109,6 +111,35 @@ def _frost(d: Data) -> bool | None:
 def _frost_attrs(d: Data) -> dict[str, Any]:
     tmin, p10 = _frost_min(d)
     return {"min_temperature": tmin, "min_temperature_p10": p10, "threshold": FROST_THRESHOLD}
+
+
+# --- Schnee erwartet ----------------------------------------------------------
+
+def _snow_hours(d: Data) -> list[dict[str, Any]]:
+    return d.hourly[:SNOW_EXPECTED_HOURS]
+
+
+def _snow_expected(d: Data) -> bool | None:
+    if not d.hourly:
+        return None
+    total = _sum(h.get("snow_cm") for h in _snow_hours(d)) or 0
+    return total >= SNOW_EXPECTED_CM
+
+
+def _snow_expected_attrs(d: Data) -> dict[str, Any]:
+    hours = _snow_hours(d)
+    first = next((h["datetime"] for h in hours if (h.get("snow_cm") or 0) >= 0.1), None)
+    return {
+        "expected_snow_cm": _sum(h.get("snow_cm") for h in hours),
+        "expected_snow_p90_cm": _sum(h.get("snow_p90") for h in hours),
+        "snow_probability": max(
+            (h["snow_probability"] for h in hours if h.get("snow_probability") is not None),
+            default=None,
+        ),
+        "first_snow": first,
+        "threshold_cm": SNOW_EXPECTED_CM,
+        "hours": SNOW_EXPECTED_HOURS,
+    }
 
 
 # --- Gewitter ---------------------------------------------------------------
@@ -223,6 +254,11 @@ BINARY_SENSORS: tuple[GeoSphereBinaryDescription, ...] = (
         key="frost_tonight", translation_key="frost_tonight",
         device_class=BinarySensorDeviceClass.COLD,
         is_on_fn=_frost, attr_fn=_frost_attrs,
+    ),
+    GeoSphereBinaryDescription(
+        key="snow_expected", translation_key="snow_expected",
+        icon="mdi:snowflake-alert",
+        is_on_fn=_snow_expected, attr_fn=_snow_expected_attrs,
     ),
     GeoSphereBinaryDescription(
         key="thunderstorm_risk", translation_key="thunderstorm_risk",
