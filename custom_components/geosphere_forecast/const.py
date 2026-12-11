@@ -47,6 +47,12 @@ ENSEMBLE_PARAMS = [
 INCA_PARAMS = ["RR", "T2M", "GL"]
 INCA_HOURS = 24
 TAWES_PARAMS = ["TL", "TP", "RF", "FFAM", "FFX", "DD", "PRED", "RR", "GLOW", "SCHNEE", "TB1"]
+# Nicht jede Station misst alles: diese Werte kommen ersatzweise von der nächsten
+# Station in der Nähe (ähnliche Seehöhe), die sie misst.
+STATION_FALLBACK_PARAMS = ["GLOW", "SCHNEE", "TB1"]
+STATION_FALLBACK_KM = 30.0
+STATION_FALLBACK_ALTITUDE = 400  # m maximaler Höhenunterschied
+STATION_FALLBACK_COUNT = 8
 WINFORE_PARAMS = ["ET0", "SPEI30", "SPEI90", "SPEI365"]
 SNOW_PARAMS = ["snow_depth", "swe_tot"]
 SPARTACUS_PARAMS = ["RR", "TM24a_1991_2020"]

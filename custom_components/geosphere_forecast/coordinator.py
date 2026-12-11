@@ -63,6 +63,10 @@ from .const import (
     SNOW_PARAMS,
     SNOW_RESOURCE,
     SNOW_THRESHOLD,
+    STATION_FALLBACK_ALTITUDE,
+    STATION_FALLBACK_COUNT,
+    STATION_FALLBACK_KM,
+    STATION_FALLBACK_PARAMS,
     SPARTACUS_PARAMS,
     SPARTACUS_RESOURCE,
     STATION_AUTO,
@@ -140,6 +144,52 @@ def snow_cm(water_mm: float | None, temp: float | None) -> float | None:
     if water_mm is None:
         return None
     return round(max(water_mm, 0) * snow_ratio(temp), 2)
+
+
+def _station_meta(station: dict[str, Any], dist: float) -> dict[str, Any]:
+    return {
+        "id": str(station["id"]),
+        "name": station["name"].title(),
+        "altitude": station.get("altitude"),
+        "distance_km": round(dist, 1),
+    }
+
+
+def fallback_stations(
+    stations: list[dict[str, Any]], main: dict[str, Any], lat: float, lon: float
+) -> list[dict[str, Any]]:
+    """Stationen in der Nähe mit ähnlicher Seehöhe – Ersatz für fehlende Messwerte."""
+    alt = main.get("altitude")
+    result = []
+    for station, dist in nearest_stations(stations, lat, lon, STATION_FALLBACK_COUNT * 4):
+        if str(station["id"]) == str(main["id"]) or dist > STATION_FALLBACK_KM:
+            continue
+        s_alt = station.get("altitude")
+        if alt is not None and s_alt is not None and abs(s_alt - alt) > STATION_FALLBACK_ALTITUDE:
+            continue
+        result.append(_station_meta(station, dist))
+        if len(result) >= STATION_FALLBACK_COUNT:
+            break
+    return result
+
+
+def merge_station_values(
+    raw: dict[str, dict[str, Any]], info: dict[str, Any]
+) -> dict[str, Any]:
+    """Werte der Hauptstation; fehlende Zusatzwerte von der nächsten Ersatzstation."""
+    main = raw[info["id"]]
+    values = dict(main["values"])
+    sources: dict[str, dict[str, Any]] = {}
+    for param in STATION_FALLBACK_PARAMS:
+        if values.get(param) is not None:
+            continue
+        for fb in info.get("fallbacks", []):
+            value = raw.get(fb["id"], {}).get("values", {}).get(param)
+            if value is not None:
+                values[param] = value
+                sources[param] = fb
+                break
+    return {"time": main["time"], "values": values, "sources": sources}
 
 
 def precip_probability(
@@ -398,17 +448,19 @@ class GeoSphereCoordinator(DataUpdateCoordinator[GeoSphereData]):
                 return
             station, dist = ranked[0]
             self.station_info = {
-                "id": str(station["id"]),
-                "name": station["name"].title(),
+                **_station_meta(station, dist),
                 "state": station.get("state"),
-                "altitude": station.get("altitude"),
-                "distance_km": round(dist, 1),
+                "fallbacks": fallback_stations(stations, station, self.lat, self.lon),
             }
-        data.station = await self._optional(
-            self.client.station_current(self.station_info["id"], TAWES_PARAMS),
-            prev.station if prev else None,
-            "Stationsmesswerte",
+        info = self.station_info
+        ids = [info["id"], *(f["id"] for f in info.get("fallbacks", []))]
+        raw = await self._optional(
+            self.client.stations_current(ids, TAWES_PARAMS), None, "Stationsmesswerte"
         )
+        if raw is None or info["id"] not in raw:
+            data.station = prev.station if prev else None
+            return
+        data.station = merge_station_values(raw, info)
 
     async def _update_daily(
         self, data: GeoSphereData, prev: GeoSphereData | None, now: datetime

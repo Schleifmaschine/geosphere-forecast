@@ -155,19 +155,34 @@ class GeoSphereClient:
         self, station_id: str, parameters: list[str]
     ) -> dict[str, Any]:
         """Aktuelle 10-min-Messwerte einer Station."""
+        result = await self.stations_current([station_id], parameters)
+        if station_id not in result:
+            raise GeoSphereError(f"Keine Messwerte für Station {station_id}")
+        return result[station_id]
+
+    async def stations_current(
+        self, station_ids: list[str], parameters: list[str]
+    ) -> dict[str, dict[str, Any]]:
+        """Aktuelle 10-min-Messwerte mehrerer Stationen, nach Stations-ID."""
         params = [("parameters", p) for p in parameters]
-        params.append(("station_ids", station_id))
+        params.append(("station_ids", ",".join(station_ids)))
         data = await self._get_json(STATION_URL, params)
         features = data.get("features") or []
         if not features or not data.get("timestamps"):
-            raise GeoSphereError(f"Keine Messwerte für Station {station_id}")
-        raw = features[0]["properties"]["parameters"]
-        return {
-            "time": datetime.fromisoformat(data["timestamps"][-1]),
-            "values": {
-                name: (p.get("data") or [None])[-1] for name, p in raw.items()
-            },
-        }
+            raise GeoSphereError(f"Keine Messwerte für Stationen {station_ids}")
+        time = datetime.fromisoformat(data["timestamps"][-1])
+        result: dict[str, dict[str, Any]] = {}
+        for i, feature in enumerate(features):
+            props = feature.get("properties", {})
+            sid = str(props.get("station", station_ids[i] if i < len(station_ids) else i))
+            result[sid] = {
+                "time": time,
+                "values": {
+                    name: (p.get("data") or [None])[-1]
+                    for name, p in props.get("parameters", {}).items()
+                },
+            }
+        return result
 
     async def open_meteo(self, lat: float, lon: float, days: int) -> dict[str, Any]:
         """Tagesvorhersage (GeoSphere-seamless) + UV-Index (Standardmodell) von Open-Meteo."""

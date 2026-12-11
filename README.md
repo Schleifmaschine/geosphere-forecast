@@ -10,7 +10,7 @@ Kein API-Key nötig. Daten: GeoSphere Austria, CC BY 4.0.
 | Luftqualität | `chem-v2-1h-3km`, `chem_aqi-v1-1d-3km` | NO₂, O₃, PM10, PM2.5, AQI |
 | Ensemble | `ensemble-v2-1h-1km` | Regen- und Schneewahrscheinlichkeit (geschätzt aus 10./50./90. Perzentil), Bandbreite für Temperatur, Niederschlag und Neuschnee |
 | INCA-Analyse | `inca-v1-1h-1km` | „gemessener“ Niederschlag (1 h / 24 h), Temperatur, Globalstrahlung am Standort, ca. 1 h verzögert |
-| Messstation | TAWES `tawes-v1-10min` | Messwerte der nächsten (oder gewählten) Station: Temperatur, Taupunkt, Feuchte, Wind, Druck, Niederschlag, Strahlung, Schneehöhe, Bodentemperatur |
+| Messstation | TAWES `tawes-v1-10min` | Messwerte der nächsten (oder gewählten) Station: Temperatur, Taupunkt, Feuchte, Wind, Druck, Niederschlag, Strahlung, Schneehöhe, Bodentemperatur. Misst die Station Globalstrahlung, Schneehöhe oder Bodentemperatur nicht, kommt der Wert von der nächsten Station im Umkreis von 30 km mit max. 400 m Höhenunterschied (Attribut `substitute_station`); gibt es keine, wird der Sensor nicht angelegt |
 | Klima & Trockenheit | `winfore-v2-1d-1km`, `spartacus-v3-1d-1km` | Referenzverdunstung ET0, klimatische Wasserbilanz 7 Tage, SPEI 30/90/365, Temperaturabweichung vom Mittel 1991–2020 (ca. 2 Tage verzögert) |
 | Schneedecke | `snowgrid_cl-v2-1d-1km` | Schneehöhe und Schneelast am Standort (ca. 2 Tage verzögert) |
 | Verlängerung (optional) | Open-Meteo `geosphere_seamless` + Standardmodell | Tagesvorhersage auf 3–15 Tage (GeoSphere-Tage bleiben, danach ECMWF), UV-Index stündlich/täglich, gefühlte Temperatur, Neuschnee |

@@ -52,6 +52,8 @@ class GeoSphereSensorDescription(SensorEntityDescription):
     forecast_fn: Callable[[Data], list[dict[str, Any]]] | None = None
     attr_fn: Callable[[Data], dict[str, Any]] | None = None
     enabled_fn: Callable[[GeoSphereCoordinator], bool] = lambda c: True
+    # TAWES-Parameter eines Stationssensors (für die Attribute der Quellstation)
+    station_param: str | None = None
 
 
 def _hourly(key: str) -> Callable[[Data], list[dict[str, Any]]]:
@@ -404,6 +406,16 @@ def _inca(c: GeoSphereCoordinator) -> bool:
 
 def _has_station(c: GeoSphereCoordinator) -> bool:
     return c.station_info is not None
+
+
+def _station_measures(param: str) -> Callable[[GeoSphereCoordinator], bool]:
+    """Sensor nur anlegen, wenn die Station (oder eine Ersatzstation) den Wert liefert."""
+
+    def fn(c: GeoSphereCoordinator) -> bool:
+        st = c.data.station if c.data else None
+        return st is not None and st["values"].get(param) is not None
+
+    return fn
 
 
 def _climate(c: GeoSphereCoordinator) -> bool:
@@ -788,17 +800,20 @@ SENSORS: tuple[GeoSphereSensorDescription, ...] = (
         key="station_global_radiation", translation_key="station_global_radiation",
         device_class=SensorDeviceClass.IRRADIANCE,
         native_unit_of_measurement=UnitOfIrradiance.WATTS_PER_SQUARE_METER,
-        state_class=SensorStateClass.MEASUREMENT, value_fn=_station("GLOW"), enabled_fn=_has_station,
+        state_class=SensorStateClass.MEASUREMENT, value_fn=_station("GLOW"), enabled_fn=_station_measures("GLOW"),
+        station_param="GLOW",
     ),
     GeoSphereSensorDescription(
         key="station_snow_depth", translation_key="station_snow_depth",
         device_class=SensorDeviceClass.DISTANCE, native_unit_of_measurement=UnitOfLength.CENTIMETERS,
         icon="mdi:snowflake", state_class=SensorStateClass.MEASUREMENT,
-        value_fn=_station("SCHNEE"), enabled_fn=_has_station,
+        value_fn=_station("SCHNEE"), enabled_fn=_station_measures("SCHNEE"),
+        station_param="SCHNEE",
     ),
     GeoSphereSensorDescription(
         key="station_soil_temperature", translation_key="station_soil_temperature", **TEMP,
-        state_class=SensorStateClass.MEASUREMENT, value_fn=_station("TB1"), enabled_fn=_has_station,
+        state_class=SensorStateClass.MEASUREMENT, value_fn=_station("TB1"), enabled_fn=_station_measures("TB1"),
+        station_param="TB1",
     ),
     # --- Warnungen ---
     GeoSphereSensorDescription(
@@ -846,6 +861,10 @@ class GeoSphereSensor(GeoSphereEntity, SensorEntity):
         if desc.attr_fn:
             attrs.update(desc.attr_fn(self.coordinator.data))
         if desc.key.startswith("station_") and (info := self.coordinator.station_info):
+            st = self.coordinator.data.station
+            if desc.station_param and st and desc.station_param in st.get("sources", {}):
+                info = st["sources"][desc.station_param]  # Wert kommt von Ersatzstation
+                attrs["substitute_station"] = True
             attrs["station"] = info["name"]
             attrs["station_id"] = info["id"]
             attrs["station_altitude"] = info["altitude"]
